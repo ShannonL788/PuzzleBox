@@ -1,9 +1,7 @@
-version: "3.9"
-
 services:
   db:
-    image: postgres
-    container_name: postgres-db
+    image: postgres:17
+    container_name: puzzlebox-db
     environment:
       POSTGRES_USER: shannon
       POSTGRES_PASSWORD: 2020Shannon
