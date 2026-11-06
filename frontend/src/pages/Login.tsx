@@ -23,28 +23,41 @@ export default function Login() {
 
         try {
             // Attempt login using the authentication service
-            await AuthService.login(username, password);
-            navigate("/dashboard", { replace: true });
+            const user =
+                await AuthService.login(
+                    username,
+                    password
+                );
+
+            localStorage.setItem(
+                "userId",
+                user.id.toString()
+            );
+
+            navigate("/dashboard", {
+                replace: true
+            });
         } catch (err: unknown) {
             // Check if error originated from Axios
             if (axios.isAxiosError<{ message?: string }>(err)) {
                 // Display returned error message if exists or fallback message
                 setError(
-                    err.response?.data?.message??
+                    err.response?.data?.message ??
                     (err.response
                         ? "Login failed. Check your username and password."
                         : "Could not connect to the server.")
                 );
             } else {
                 // Handle non-Axios errors
-                setError(err instanceof Error ? err.message: "Something went wrong.");
+                setError(err instanceof Error ? err.message : "Something went wrong.");
             }
         } finally {
             setLoading(false);
         }
-    } 
-    
+    }
+
     return (
+
         <div style={styles.page}>
             <div style={styles.titleArea}>
                 <img
@@ -93,7 +106,7 @@ export default function Login() {
                             {loading ? "Logging in..." : "Log in"}
                         </button>
 
-                         {error && <p role="alert">{error}</p>}
+                        {error && <p role="alert">{error}</p>}
 
                         <p>Dont have an account?{""}
                             <Link to="/register">Sign Up.</Link>
@@ -158,8 +171,8 @@ const styles = {
         width: 400,
         cursor: "pointer",
         background:
-		"radial-gradient(900px 500px at 15% 10%, rgb(27, 141, 80), transparent 60%)," +
-		"radial-gradient(900px 500px at 85% 15%, rgb(92, 150, 84), transparent 60%)",
+            "radial-gradient(900px 500px at 15% 10%, rgb(27, 141, 80), transparent 60%)," +
+            "radial-gradient(900px 500px at 85% 15%, rgb(92, 150, 84), transparent 60%)",
         fontWeight: 700,
         fontSize: 20,
         color: "white",

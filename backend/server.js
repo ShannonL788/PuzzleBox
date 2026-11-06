@@ -2,6 +2,7 @@ import "./config/database.js";
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.routes.js"
+import mosaicRoutes from "./routes/mosaic.js"
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 authRoutes(app);
+mosaicRoutes(app);
 
 // Simple route
 app.get("/", (req, res) => {
