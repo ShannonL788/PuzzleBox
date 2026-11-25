@@ -11,17 +11,22 @@ export default class LabelRenderer {
     ): void {
 
         rowLabels.forEach((label, row) => {
+            const clueFontSize = Math.max(
+                12,
+                Math.floor(cellSize * 0.55)
+            );
+
 
             scene.add.text(
                 startX - 20,
                 startY + row * cellSize + cellSize / 2,
                 label.join(" "),
                 {
-                    fontSize: `${Math.max(10, cellSize * 0.45)}px`,
-                    color: "#000000"
+                    fontSize: `${clueFontSize}px`,
+                    color: "#ffffff"
                 }
             )
-            .setOrigin(1, 0.5);
+                .setOrigin(1, 0.5);
 
         });
     }
@@ -35,18 +40,22 @@ export default class LabelRenderer {
     ): void {
 
         columnLabels.forEach((label, col) => {
+            const clueFontSize = Math.max(
+                12,
+                Math.floor(cellSize * 0.55)
+            );
 
             scene.add.text(
                 startX + col * cellSize + cellSize / 2,
                 startY - 10,
                 label.join("\n"),
                 {
-                    fontSize: `${Math.max(10, cellSize * 0.45)}px`,
-                    color: "#000000",
+                    fontSize: `${clueFontSize}px`,
+                    color: "#ffffff",
                     align: "center"
                 }
             )
-            .setOrigin(0.5, 1);
+                .setOrigin(0.5, 1);
 
         });
     }

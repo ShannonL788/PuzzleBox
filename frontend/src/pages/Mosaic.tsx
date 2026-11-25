@@ -1,62 +1,109 @@
 import MosaicGame from "../games/mosaic/main.tsx";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { getPuzzle } from "../services/mosaicService";
+import {
+    getCompletedPuzzles,
+    getLevels,
+    getPuzzle,
+    isMosaicLevelUnlocked
+} from "../services/mosaicService";
 import type { Puzzle } from "../games/mosaic/types/Puzzle";
-import bgImage from "../assets/cozy-pixel-art-scene-depicting-260nw-2579335231.webp";
+import bgImage from "../assets/3433243.webp"
 
 export default function Mosaic() {
     const { difficulty, level } = useParams();
     const [puzzle, setPuzzle] =
         useState<Puzzle | null>(null);
+    const [locked, setLocked] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
+        let cancelled = false;
 
         async function loadPuzzle() {
+            setPuzzle(null);
+            setLocked(false);
+            setError("");
 
-            const result =
-                await getPuzzle(
-                    difficulty ?? "easy",
-                    Number(level ?? "1")
+            try {
+                const userId = Number(localStorage.getItem("userId"));
+                const levelNumber = Number(level);
+
+                if (!Number.isInteger(userId) || userId < 1) {
+                    throw new Error("Please log in to play mosaic puzzles.");
+                }
+                if (!Number.isInteger(levelNumber) || levelNumber < 1) {
+                    throw new Error("Invalid puzzle level.");
+                }
+
+                const levelDifficulty = difficulty ?? "easy";
+                const [levels, completed] = await Promise.all([
+                    getLevels(levelDifficulty),
+                    getCompletedPuzzles(userId)
+                ]);
+                const completedIds = new Set(
+                    completed.map((puzzle) => puzzle.puzzle_id)
                 );
 
-            setPuzzle(result);
+                if (!isMosaicLevelUnlocked(levels, completedIds, levelNumber)) {
+                    if (!cancelled) {
+                        setLocked(true);
+                    }
+                    return;
+                }
 
-            sessionStorage.setItem(
-                "currentPuzzle",
-                JSON.stringify(result)
-            );
+                const result = await getPuzzle(levelDifficulty, levelNumber);
+
+                if (!cancelled) {
+                    setPuzzle(result);
+                    sessionStorage.setItem(
+                        "currentPuzzle",
+                        JSON.stringify(result)
+                    );
+                    sessionStorage.setItem("difficulty", levelDifficulty);
+                    sessionStorage.setItem("level", String(levelNumber));
+                }
+            } catch (loadError) {
+                if (!cancelled) {
+                    setError(
+                        loadError instanceof Error
+                            ? loadError.message
+                            : "Failed to load puzzle."
+                    );
+                }
+            }
         }
 
-        loadPuzzle();
+        void loadPuzzle();
 
-    }, [difficulty]);
+        return () => {
+            cancelled = true;
+        };
+    }, [difficulty, level]);
+
+    if (locked) {
+        return <Navigate to={`/levels/${difficulty ?? "easy"}`} replace />;
+    }
+
+    if (error) {
+        return <div role="alert">{error}</div>;
+    }
 
     if (!puzzle) {
         return <div>Loading puzzle...</div>;
     }
 
-    sessionStorage.setItem(
-        "difficulty",
-        difficulty ?? "easy"
-    );
-
-    sessionStorage.setItem(
-        "level",
-        level ?? "1"
-    );
-
     let rows = 10;
     let cols = 10;
 
     if (difficulty === "medium") {
-        rows = 20;
-        cols = 20;
+        rows = 15;
+        cols = 15;
     }
 
     if (difficulty === "hard") {
-        rows = 30;
-        cols = 30;
+        rows = 20;
+        cols = 20;
     }
 
     const cellSize = Math.floor(
@@ -69,10 +116,14 @@ export default function Mosaic() {
     return (
         <div style={styles.page}>
             <div style={styles.gameLayout}>
-                <h1 style={styles.pageTitle}>Mosaic Puzzle</h1>
-                <p>Difficulty: {difficulty}</p>
+                <div style={styles.sidebar}>
+                    <h1 style={styles.pageTitle}>🧩 Mosaic</h1>
 
-                <p>Grid Size: {rows} x {cols}</p>
+                    <h2>Level {level}</h2>
+
+                    <p>Difficulty: {difficulty}</p>
+                    <p>Grid: {rows} x {cols}</p>
+                </div>
             </div>
 
             <div
@@ -88,41 +139,68 @@ export default function Mosaic() {
 
 const styles = {
     page: {
-        minHeight: "100vh",
-        background: "radial-gradient(circle at center,#f8ebff, #ede4ff)",
+        height: "100vh",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
-        fontFamily: "Fredoka, sans-serif"
 
-        // backgroundImage: `url(${bgImage})`,
-        // backgroundSize: "100% 100%",
-        // backgroundRepeat: "no-repeat",
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)),url(${bgImage})`,
+        backgroundSize: "100% 100%",
+        backgroundRepeat: "no-repeat",
     },
     gameLayout: {
         display: "flex",
-        flexDirection: "column",
+        flexDirection: "column" as const,
         gap: "3rem",
-        marginRight: "200px"
+        marginRight: "80px"
     },
     pageTitle: {
         fontSize: "3rem",
         fontWeight: "800",
 
+        color: "#d75dff",
+
+        textShadow:
+            "0 0 10px #a937ce",
+
+        marginBottom: "20px"
+
     },
     gameBoard: {
-        background: "white",
-        border: "4px solid #6f5ca3",
+        background: "rgba(255,255,255,0.12)",
+
+        backdropFilter: "blur(8px)",
+
+        border: "2px solid rgba(246, 92, 213, 0.5)",
+
+        boxShadow:
+            "0 0 30px rgba(246, 92, 213, 0.5)",
+
         padding: "35px",
         borderRadius: "20px",
-
-        width: "770px",
-        height: "770px",
 
         overflow: "hidden",
 
         display: "flex",
         justifyContent: "center",
         alignItems: "center"
+    },
+    sidebar: {
+        width: "280px",
+
+        background: "rgba(255,255,255,0.08)",
+
+        backdropFilter: "blur(8px)",
+
+        border: "1px solid rgba(255,255,255,0.2)",
+
+        borderRadius: "20px",
+
+        padding: "2rem",
+
+        color: "white",
+
+        boxShadow:
+            "0 0 20px rgba(139,92,246,0.3)"
     }
 }

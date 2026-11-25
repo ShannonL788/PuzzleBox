@@ -12,6 +12,10 @@ export default class Board {
     private puzzleSolved = false;
     private marks: Phaser.GameObjects.Text[][] = [];
     private userId: number;
+    private dragState: CellState | null = null;
+    private draggedCells = new Set<number>();
+    private boardStartX: number;
+    private boardStartY: number;
 
     private CELL_SIZE: number;
 
@@ -22,21 +26,15 @@ export default class Board {
         startY: number,
         cellSize: number,
     ) {
-
-        console.log("Creating board with puzzle:", puzzle);
-
         this.puzzle = puzzle;
         this.scene = scene;
         this.CELL_SIZE = cellSize;
+        this.boardStartX = startX;
+        this.boardStartY = startY;
         this.userId = Number(
             localStorage.getItem("userId")
         );
         scene.input.mouse?.disableContextMenu();
-
-        console.log(
-            "Logged in User:",
-            this.userId
-        );
 
         for (let row = 0; row < puzzle.height; row++) {
 
@@ -64,60 +62,71 @@ export default class Board {
                 cell.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
 
                     if (pointer.button === 0) {
-                        this.handleLeftClick(row, col);
-                    }
-
-                    if (pointer.button === 2) {
-                        this.handleRightClick(row, col);
+                        this.startLeftDrag(row, col);
                     }
                 });
             }
         }
+
+        scene.input.on("pointermove", this.handlePointerMove, this);
+        scene.input.on("pointerup", this.stopLeftDrag, this);
+        scene.input.on("pointerupoutside", this.stopLeftDrag, this);
     }
 
-    private handleLeftClick(row: number, col: number): void {
+    private startLeftDrag(row: number, col: number): void {
+        const currentState = this.states[row][col];
+        this.dragState = currentState === CellState.MARKED
+            ? CellState.EMPTY
+            : currentState === CellState.FILLED
+                ? CellState.MARKED
+                : CellState.FILLED;
+        this.draggedCells.clear();
+        this.applyDragState(row, col);
+    }
 
-        const cell = this.cells[row][col];
-
-        if (this.states[row][col] === CellState.MARKED) {
+    private handlePointerMove(pointer: Phaser.Input.Pointer): void {
+        if (this.dragState === null || !pointer.leftButtonDown()) {
             return;
         }
 
-        if (this.states[row][col] === CellState.FILLED) {
+        const col = Math.floor(
+            (pointer.worldX - this.boardStartX) / this.CELL_SIZE
+        );
+        const row = Math.floor(
+            (pointer.worldY - this.boardStartY) / this.CELL_SIZE
+        );
 
-            this.states[row][col] = CellState.EMPTY;
+        if (
+            row >= 0 &&
+            row < this.puzzle.height &&
+            col >= 0 &&
+            col < this.puzzle.width
+        ) {
+            this.applyDragState(row, col);
+        }
+    }
+
+    private applyDragState(row: number, col: number): void {
+        const cellIndex = row * this.puzzle.width + col;
+        if (this.draggedCells.has(cellIndex) || this.dragState === null) {
+            return;
+        }
+
+        this.draggedCells.add(cellIndex);
+        const cell = this.cells[row][col];
+        this.states[row][col] = this.dragState;
+
+        if (this.dragState === CellState.EMPTY) {
+            this.marks[row][col]?.destroy();
             cell.setFillStyle(0xffffff);
-
+        } else if (this.dragState === CellState.FILLED) {
+            this.marks[row][col]?.destroy();
+            cell.setFillStyle(0xf65cd5);
         } else {
-
-            this.states[row][col] = CellState.FILLED;
-            cell.setFillStyle(0x6f4cff); // Purple
-        }
-
-        this.checkWin();
-    }
-
-    private handleRightClick(row: number, col: number): void {
-
-        if (this.states[row][col] === CellState.FILLED) {
-            return;
-        }
-
-        const cell = this.cells[row][col];
-
-        if (this.states[row][col] === CellState.MARKED) {
-
-            this.states[row][col] = CellState.EMPTY;
-
+            cell.setFillStyle(0xffffff);
             this.marks[row][col]?.destroy();
 
-            cell.setFillStyle(0xffffff);
-
-        } else {
-
-            this.states[row][col] = CellState.MARKED;
-
-            const x = this.scene.add.text(
+            const mark = this.scene.add.text(
                 cell.x + this.CELL_SIZE / 2,
                 cell.y + this.CELL_SIZE / 2,
                 "X",
@@ -126,11 +135,16 @@ export default class Board {
                     color: "#ff0000"
                 }
             );
-
-            x.setOrigin(0.5);
-
-            this.marks[row][col] = x;
+            mark.setOrigin(0.5);
+            this.marks[row][col] = mark;
         }
+
+        void this.checkWin();
+    }
+
+    private stopLeftDrag(): void {
+        this.dragState = null;
+        this.draggedCells.clear();
     }
 
     private async checkWin(): Promise<void> {
@@ -174,10 +188,6 @@ export default class Board {
     }
 
     private revealArtwork(): void {
-
-        console.log(this.puzzle);
-        console.log(this.puzzle.colour_grid);
-
         for (
             let row = 0;
             row < this.puzzle.height;

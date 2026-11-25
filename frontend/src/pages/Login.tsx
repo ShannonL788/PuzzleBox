@@ -2,8 +2,7 @@ import { useState, type SubmitEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import AuthService from "../services/auth-service.ts";
-import bgImage from "../assets/background.png";
-import puzzleBox from "../assets/puzzlebox.png";
+import leftImage from "../assets/Screenshot 2026-11-06 223855.png";
 
 export default function Login() {
     // Stores the username + password entered by the user
@@ -57,61 +56,66 @@ export default function Login() {
     }
 
     return (
-
         <div style={styles.page}>
-            <div style={styles.titleArea}>
-                <img
-                    src={puzzleBox}
-                    alt="PuzzleBox Logo"
-                    style={styles.titleImage}
-                />
-            </div>
-            <div style={styles.wrap}>
-                <div style={styles.card}>
-                    <div style={styles.cardHeader}>
-                        <h1>Join PuzzleBox 🎉</h1>
-                        <p>Continue your puzzle adventure</p>
+            <div style={styles.glowyThing}>
+                <div style={styles.wrap}>
+                    <div style={styles.imageArea}>
+                        <img
+                            src={leftImage}
+                            alt="Gaming preview"
+                            style={styles.image}
+                        />
                     </div>
-                    <form
-                        style={styles.form}
-                        onSubmit={handleSubmit}
-                    >
-                        <input
-                            id="username"
-                            style={styles.input}
-                            type="text"
-                            value={username}
-                            // Update username state whenever user types
-                            onChange={(e) => setUsername(e.target.value)}
-                            placeholder="Username"
-                            // Autofill for saved usernames
-                            autoComplete="username"
-                            required
-                        />
 
-                        <input
-                            id="password"
-                            style={styles.input}
-                            type="password"
-                            value={password}
-                            // Update password state whenever user types
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Password"
-                            // Autofill for saved passwords
-                            autoComplete="current-password"
-                            required
-                        />
+                    <div style={styles.formArea}>
+                        <div style={styles.card}>
+                            <h1>WELCOME BACK PuzzleBox 🎉</h1>
+                            <p>Continue your puzzle adventure</p>
+                            <form
+                                style={styles.form}
+                                onSubmit={handleSubmit}
+                            >
+                                <input
+                                    id="username"
+                                    style={styles.input}
+                                    type="text"
+                                    value={username}
+                                    // Update username state whenever user types
+                                    onChange={(e) => setUsername(e.target.value)}
+                                    placeholder="Username"
+                                    // Autofill for saved usernames
+                                    autoComplete="username"
+                                    required
+                                />
 
-                        <button type="submit" style={styles.loginButton} disabled={loading}>
-                            {loading ? "Logging in..." : "Log in"}
-                        </button>
+                                <input
+                                    id="password"
+                                    style={styles.input}
+                                    type="password"
+                                    value={password}
+                                    // Update password state whenever user types
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Password"
+                                    // Autofill for saved passwords
+                                    autoComplete="current-password"
+                                    required
+                                />
 
-                        {error && <p role="alert">{error}</p>}
+                                <button type="submit" style={styles.loginButton}>
+                                    Login
+                                </button>
 
-                        <p>Dont have an account?{""}
-                            <Link to="/register">Sign Up.</Link>
-                        </p>
-                    </form>
+                                {error && <p style={styles.error}>{error}</p>}
+
+                                <p style={styles.register}>
+                                    Don't have an account?{" "}
+                                    <Link to="/register" style={styles.link}>
+                                        Sign Up
+                                    </Link>
+                                </p>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -120,37 +124,50 @@ export default function Login() {
 
 const styles = {
     page: {
-        fontFamily: "system-ui, sans-serif",
-        minHeight: "100vh",
-        width: "100%",
-        backgroundImage: `url(${bgImage})`,
-        backgroundSize: "100% 100%",
-        backgroundRepeat: "no-repeat",
+        height: "100vw",
+        background: `linear-gradient(180deg, ${"#211F31"} 0%, ${"#603FFF"} 70%)`,
     },
-    titleArea: {
-        display: "flex",
-        justifyContent: "center",
-    },
-    titleImage: {
-        maxWidth: "1000px",
-        marginTop: "50px",
-        marginBottom: "50px",
+    glowyThing: {
+        position: "absolute",
+        inset: 0,
+        background:
+            "radial-gradient(900px 500px at 65% 10%, rgba(176, 46, 199, 0.41), transparent 60%)," +
+            "radial-gradient(900px 500px at 100% 100%, #35d9f27a, transparent 60%)",
     },
     wrap: {
+        display: "flex",
+        width: "100%",
+        height: "100%"
+    },
+    imageArea: {
+        width: "50%",
+        height: "100%",
+        overflow: "hidden"
+    },
+    image: {
+        width: "100%",
+        height: "100%",
+        objectFit: "cover" as const,
+        display: "block"
+    },
+    formArea: {
+        width: "50%",
+        height: "100%",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
     },
     card: {
-        width: "500px",
-        backgroundColor: "rgba(255, 255, 255, 1)",
-        padding: "40px",
-        borderRadius: "20px",
-    },
-    cardHeader: {
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
+        width: "440px",
+        maxWidth: "85%",
+        background: "rgba(255,255,255,0.08)",
+        border: "1px solid #f9f4f42a",
+        padding: "50px",
+        borderRadius: "16px",
+        color: "#35D8F2",
     },
     form: {
         display: "flex",
@@ -158,6 +175,7 @@ const styles = {
     },
     input: {
         color: "black",
+        width: 400,
         height: 40,
         borderRadius: 5,
         marginBottom: 20,
@@ -165,17 +183,30 @@ const styles = {
         padding: "5px 10px",
     },
     loginButton: {
-        marginTop: 12,
-        height: 50,
-        borderRadius: 20,
-        width: 400,
-        cursor: "pointer",
-        background:
-            "radial-gradient(900px 500px at 15% 10%, rgb(27, 141, 80), transparent 60%)," +
-            "radial-gradient(900px 500px at 85% 15%, rgb(92, 150, 84), transparent 60%)",
-        fontWeight: 700,
-        fontSize: 20,
-        color: "white",
+        height: 46,
+        borderRadius: 12,
         border: "none",
+        background: "#35D8F2",
+        color: "#fff",
+        fontWeight: 700,
+        cursor: "pointer",
     },
+    error: {
+        color: "#000000ff",
+        background: "#fd8ea4ff",
+        border: "1px solid #fd8ea4ff",
+        padding: "8px 10px",
+        borderRadius: 10,
+        margin: "15px 0 0 0",
+        fontSize: 14,
+    },
+    register: {
+        color: "white",
+        fontSize: 14,
+        textAlign: "center",
+    },
+    link: {
+        color: "#88b4f9ff",
+        fontWeight: 700,
+    }
 } as const;

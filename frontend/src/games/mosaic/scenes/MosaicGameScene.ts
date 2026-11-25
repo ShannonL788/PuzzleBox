@@ -10,20 +10,40 @@ export default class MosaicGameScene extends Phaser.Scene {
 
     create() {
 
-        this.cameras.main.setBackgroundColor("#ffffff");
-
         const puzzle = JSON.parse(
-            sessionStorage.getItem(
-                "currentPuzzle"
-            )!
+            sessionStorage.getItem("currentPuzzle")!
         );
 
-        const cluePadding = 80;
+        const rowHints =
+            LabelGenerator.generateRowLabels(puzzle);
 
-        const maxBoardSize = 600;
+        const columnHints =
+            LabelGenerator.generateColumnLabels(puzzle);
+
+        const maxColumnHintLength = Math.max(
+            ...columnHints.map(
+                (hint: number[]) => hint.length
+            )
+        );
+
+        const maxRowHintLength = Math.max(
+            ...rowHints.map(
+                (hint: number[]) => hint.length
+            )
+        );
+
+        // Space reserved for clues
+        const leftClueSpace =
+            30 + maxRowHintLength * 25;
+
+        const topClueSpace =
+            30 + maxColumnHintLength * 25;
+
+        // Available space for the actual grid
+        const gridAreaSize = 650;
 
         const cellSize = Math.floor(
-            maxBoardSize /
+            gridAreaSize /
             Math.max(
                 puzzle.width,
                 puzzle.height
@@ -36,22 +56,20 @@ export default class MosaicGameScene extends Phaser.Scene {
         const boardHeight =
             puzzle.height * cellSize;
 
-        const boardAreaWidth = 700;
-        const boardAreaHeight = 700;
+        // Center board + clues within scene
+        const totalWidth =
+            leftClueSpace + boardWidth;
+
+        const totalHeight =
+            topClueSpace + boardHeight;
 
         const startX =
-            cluePadding +
-            (boardAreaWidth - boardWidth) / 2;
+            (800 - totalWidth) / 2 +
+            leftClueSpace;
 
         const startY =
-            cluePadding +
-            (boardAreaHeight - boardHeight) / 2;
-
-        const rowHints =
-            LabelGenerator.generateRowLabels(puzzle);
-
-        const columnHints =
-            LabelGenerator.generateColumnLabels(puzzle);
+            (800 - totalHeight) / 2 +
+            topClueSpace;
 
         LabelRenderer.renderRowLabels(
             this,
@@ -76,7 +94,5 @@ export default class MosaicGameScene extends Phaser.Scene {
             startY,
             cellSize
         );
-
-        console.log(puzzle);
     }
 }

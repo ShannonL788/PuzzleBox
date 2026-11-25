@@ -6,8 +6,8 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
 
   parent: "phaser-container",
 
-  width: 770,
-  height: 770,
+  width: 850,
+  height: 850,
 
   transparent: true,
   audio: {

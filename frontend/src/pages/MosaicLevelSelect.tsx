@@ -3,47 +3,67 @@ import { useState, useEffect } from "react";
 
 import {
     getCompletedPuzzles,
-    getLevels
+    getLevels,
+    isMosaicLevelUnlocked,
+    type MosaicLevel
 } from "../services/mosaicService";
 
 export default function MosaicLevelSelect() {
 
     const { difficulty } = useParams();
 
-    const [levels, setLevels] =
-        useState<any[]>([]);
+    const [levels, setLevels] = useState<MosaicLevel[]>([]);
 
-    const [completedLevels, setCompletedLevels] =
-        useState<number[]>([]);
+    const [completedLevelIds, setCompletedLevelIds] =
+        useState<Set<number>>(() => new Set());
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
+        let cancelled = false;
 
         async function loadData() {
+            setLoading(true);
+            setError("");
 
-            const levelData =
-                await getLevels(
-                    difficulty!
-                );
+            try {
+                const userId = Number(localStorage.getItem("userId"));
 
-            setLevels(levelData);
+                if (!Number.isInteger(userId) || userId < 1) {
+                    throw new Error("Please log in to view your puzzle progress.");
+                }
 
-            const userId = 1;
+                const [levelData, completed] = await Promise.all([
+                    getLevels(difficulty ?? "easy"),
+                    getCompletedPuzzles(userId)
+                ]);
 
-            const completed =
-                await getCompletedPuzzles(
-                    userId
-                );
-
-            setCompletedLevels(
-                completed.map(
-                    (puzzle: any) =>
-                        puzzle.puzzle_id
-                )
-            );
+                if (!cancelled) {
+                    setLevels(levelData);
+                    setCompletedLevelIds(
+                        new Set(completed.map((puzzle) => puzzle.puzzle_id))
+                    );
+                }
+            } catch (loadError) {
+                if (!cancelled) {
+                    setError(
+                        loadError instanceof Error
+                            ? loadError.message
+                            : "Failed to load puzzle levels."
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
         }
 
-        loadData();
+        void loadData();
 
+        return () => {
+            cancelled = true;
+        };
     }, [difficulty]);
 
     return (
@@ -53,63 +73,55 @@ export default function MosaicLevelSelect() {
                 {difficulty?.toUpperCase()} Levels
             </h1>
 
-            <div style={styles.levelGrid}>
+            {loading ? (
+                <p>Loading levels...</p>
+            ) : error ? (
+                <p role="alert">{error}</p>
+            ) : levels.length === 0 ? (
+                <p>No levels are available yet.</p>
+            ) : (
+                <div style={styles.levelGrid}>
 
-                {levels.map((level) => {
+                    {levels.map((level) => {
 
-                    const completed =
-                        completedLevels.includes(
-                            level.id
+                        const completed = completedLevelIds.has(level.id);
+                        const unlocked = isMosaicLevelUnlocked(
+                            levels,
+                            completedLevelIds,
+                            level.level_number
                         );
 
-                    const previousLevel =
-                        levels.find(
-                            p =>
-                                p.level_number ===
-                                level.level_number - 1
+                        const cardStyle = {
+                            ...styles.levelCard,
+                            opacity: unlocked ? 1 : 0.5
+                        };
+                        const label = completed
+                            ? `✅ Level ${level.level_number}`
+                            : unlocked
+                                ? `🧩 Level ${level.level_number}`
+                                : `🔒 Level ${level.level_number}`;
+
+                        return unlocked ? (
+                            <Link
+                                key={level.id}
+                                to={`/mosaic/${difficulty}/${level.level_number}`}
+                                style={cardStyle}
+                            >
+                                {label}
+                            </Link>
+                        ) : (
+                            <div
+                                key={level.id}
+                                aria-disabled="true"
+                                style={cardStyle}
+                            >
+                                {label}
+                            </div>
                         );
+                    })}
 
-                    const unlocked =
-                        level.level_number === 1 ||
-                        completedLevels.includes(
-                            previousLevel?.id
-                        );
-
-                    return (
-
-                        <Link
-                            key={level.id}
-                            to={
-                                unlocked
-                                    ? `/mosaic/${difficulty}/${level.level_number}`
-                                    : "#"
-                            }
-                            style={{
-                                ...styles.levelCard,
-                                opacity:
-                                    unlocked
-                                        ? 1
-                                        : 0.5,
-                                pointerEvents:
-                                    unlocked
-                                        ? "auto"
-                                        : "none"
-                            }}
-                        >
-
-                            {completed
-                                ? `✅ Level ${level.level_number}`
-                                : unlocked
-                                    ? `🧩 Level ${level.level_number}`
-                                    : `🔒 Level ${level.level_number}`
-                            }
-
-                        </Link>
-                    );
-
-                })}
-
-            </div>
+                </div>
+            )}
 
         </div>
     );
